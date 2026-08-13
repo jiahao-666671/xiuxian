@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ref修仙模拟器 · V8.1.3</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap');
+        
+        :root {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #12122a;
+            --bg-tertiary: #1a1a3a;
+            --gold-primary: #d4af37;
+            --gold-light: #f4d03f;
+            --gold-dark: #b8941f;
+            --purple-primary: #8e44ad;
+            --purple-light: #9b59b6;
+            --cyan-primary: #00bcd4;
+            --red-primary: #e74c3c;
+            --green-primary: #27ae60;
+            --text-primary: #ecf0f1;
+            --text-secondary: #bdc3c7;
+            --text-muted: #7f8c8d;
+            --border-gold: rgba(212, 175, 55, 0.3);
+            --glow-gold: rgba(212, 175, 55, 0.4);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* 星空背景 */
+        .starry-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(ellipse at top, #1a1a3a 0%, #0a0a1a 50%),
+                radial-gradient(ellipse at bottom, #0d1a2d 0%, transparent 70%);
+        }
+        
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        /* 通用样式 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .gold-text { color: var(--gold-primary); }
+        .purple-text { color: var(--purple-light); }
+        .cyan-text { color: var(--cyan-primary); }
+        .red-text { color: var(--red-primary); }
+        .green-text { color: var(--green-primary); }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            color: var(--gold-primary);
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border-gold), transparent);
+            margin: 0 15px;
+        }
+        
+        /* 标题样式 */
+        .title-cn {
+            font-family: 'ZCOOL XiaoWei', serif;
+            text-align: center;
+            color: var(--gold-primary);
+            text-shadow: 0 0 20px var(--glow-gold);
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            font-family: 'Noto Serif SC', serif;
+            padding: 12px 28px;
+            border: 1px solid var(--gold-primary);
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(212, 175, 55, 0.05));
+            color: var(--gold-primary);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.1));
+            box-shadow: 0 0 20px var(--glow-gold);
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold-primary));
+            color: #1a1a3a;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-light));
+        }
+        
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        
+        .btn-option {
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            margin: 6px 0;
+            background: rgba(26, 26, 58, 0.6);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 15px;
+        }
+        
+        .btn-option:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: var(--gold-primary);
+            transform: translateX(5px);
+        }
+        
+        .btn-option.selected {
+            background: rgba(212, 175, 55, 0.15);
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 15px var(--glow-gold);
+        }
+        
+        .btn-option .opt-num {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            line-height: 28px;
+            text-align: center;
+            background: var(--gold-primary);
+            color: var(--bg-primary);
+            border-radius: 50%;
+            margin-right: 12px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        
+        .btn-option .opt-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: var(--purple-primary);
+            color: white;
+            font-size: 12px;
+            border-radius: 3px;
+            margin-right: 8px;
+        }
+        
+        .btn-option .opt-risk {
+            color: var(--red-primary);
+            font-size: 13px;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: linear-gradient(135deg, rgba(26, 26, 58, 0.8), rgba(18, 18, 42, 0.9));
+            border: 1px solid var(--border-gold);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .card-title {
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 20px;
+            color: var(--gold-primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* 输入框 */
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group label {
+            display: block;
+            color: var(--gold-primary);
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+        
+        .input-group input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(10, 10, 26, 0.8);
+            border: 1px solid var(--border-gold);
+            color: var(--text-primary);
+            font-family: 'Noto Serif SC', serif;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .input-group input[type="text"]:focus {
+            outline: none;
+            border-color: var(--gold-primary);
+            box-shadow: 0 0 15px var(--glow-gold);
+        }
+        
+        /* 选择卡片 */
+        .selection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .selection-card {
+            background: rgba(26, 26, 58, 0.6);
+            border: 2px solid rgba(212, 175, 55, 0.2);
+            border-radius: 8px;
+            padding: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .selection-card:hover {
+            border-color: var(--gold-primary);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .selection-card.selected {
+            border-color: var(--gold-primary);
+            background: rgba(212, 175, 55, 0.1);
+            box-shadow: 0 0 20px var(--glow-gold);
+        }
+        
+        .selection-card.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            width: 25px;
+            height: 25px;
+            line-height: 25px;
+            text-align: center;
+            background: var(--gold-primary);
+            color: var(--bg-primary);
+            border-radius: 50%;
+            font-weight: bold;
+        }
+        
+        .selection-card .sel-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gold-light);
+            margin-bottom: 8px;
+        }
+        
+        .selection-card .sel-bonus {
+            color: var(--green-primary);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .selection-card .sel-desc {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        
+        /* 性别选择 */
+        .gender-select {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        .gender-option {
+            flex: 1;
+            max-width: 200px;
+            padding: 25px;
+            text-align: center;
+            background: rgba(26, 26, 58, 0.6);
+            border: 2px solid rgba(212, 175, 55, 0.2);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 18px;
+        }
+        
+        .gender-option:hover {
+            border-color: var(--gold-primary);
+        }
+        
+        .gender-option.selected {
+            border-color: var(--gold-primary);
+            background: rgba(212, 175, 55, 0.1);
+            box-shadow: 0 0 20px var(--glow-gold);
+        }
+        
+        .gender-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        /* 游戏主界面 */
+        .game-header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 20px;
+        }
+        
+        .game-title {
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 48px;
+            color: var(--gold-primary);
+            text-shadow: 0 0 30px var(--glow-gold);
+            margin-bottom: 10px;
+            letter-spacing: 8px;
+        }
+        
+        .game-version {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        
+        /* 状态栏 */
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-item {
+            background: rgba(26, 26, 58, 0.7);
+            border: 1px solid var(--border-gold);
+            border-radius: 6px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-icon {
+            font-size: 24px;
+        }
+        
+        .status-info {
+            flex: 1;
+        }
+        
+        .status-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        .status-value {
+            font-size: 16px;
+            color: var(--gold-light);
+            font-weight: 600;
+        }
+        
+        /* 属性条 */
+        .attr-bar {
+            margin: 8px 0;
+        }
+        
+        .attr-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        
+        .attr-bar-track {
+            height: 8px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .attr-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .fill-gold { background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); }
+        .fill-purple { background: linear-gradient(90deg, #6c3483, var(--purple-light)); }
+        .fill-cyan { background: linear-gradient(90deg, #00838f, var(--cyan-primary)); }
+        .fill-red { background: linear-gradient(90deg, #c0392b, var(--red-primary)); }
+        .fill-green { background: linear-gradient(90deg, #1e8449, var(--green-primary)); }
+        
+        /* 天机简报 */
+        .news-item {
+            padding: 10px;
+            border-left: 3px solid var(--cyan-primary);
+            margin: 8px 0;
+            background: rgba(0, 188, 212, 0.05);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .news-item .news-region {
+            color: var(--cyan-primary);
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        
+        /* 未竟仙途 */
+        .quest-item {
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(0,0,0,0.3);
+            border-radius: 6px;
+            border-left: 3px solid;
+        }
+        
+        .quest-item.main {
+            border-color: var(--gold-primary);
+            background: rgba(212, 175, 55, 0.08);
+        }
+        
+        .quest-item.side {
+            border-color: var(--purple-primary);
+            background: rgba(142, 68, 173, 0.08);
+        }
+        
+        .quest-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-right: 8px;
+        }
+        
+        .quest-status.waiting {
+            background: var(--red-primary);
+            color: white;
+        }
+        
+        .quest-status.active {
+            background: var(--green-primary);
+            color: white;
+        }
+        
+        .quest-title {
+            color: var(--gold-light);
+            font-weight: 600;
+        }
+        
+        .quest-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        /* 月末结算 */
+        .settlement-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 26, 0.95);
+            z-index: 1000;
+            display: none;
+            overflow-y: auto;
+            padding: 40px 20px;
+        }
+        
+        .settlement-panel.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .settlement-content {
+            max-width: 800px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, rgba(26, 26, 58, 0.95), rgba(18, 18, 42, 0.98));
+            border: 2px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 0 50px var(--glow-gold);
+        }
+        
+        .settlement-title {
+            text-align: center;
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 32px;
+            color: var(--gold-primary);
+            margin-bottom: 10px;
+        }
+        
+        .settlement-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+        
+        .settlement-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 6px;
+        }
+        
+        .settlement-section h4 {
+            color: var(--gold-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .narrative-text {
+            line-height: 2;
+            font-size: 16px;
+            color: var(--text-primary);
+            text-indent: 2em;
+        }
+        
+        /* 战斗结算 */
+        .battle-result {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border-gold);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        
+        .battle-info {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 20px;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .battle-side {
+            padding: 15px;
+        }
+        
+        .battle-side.player {
+            border: 1px solid var(--green-primary);
+            border-radius: 8px;
+            background: rgba(39, 174, 96, 0.1);
+        }
+        
+        .battle-side.enemy {
+            border: 1px solid var(--red-primary);
+            border-radius: 8px;
+            background: rgba(231, 76, 60, 0.1);
+        }
+        
+        .battle-vs {
+            font-size: 24px;
+            color: var(--gold-primary);
+            font-weight: bold;
+        }
+        
+        .dice-roll {
+            text-align: center;
+            padding: 15px;
+            background: rgba(212, 175, 55, 0.1);
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .dice-result {
+            font-size: 28px;
+            margin: 10px 0;
+        }
+        
+        .win-rate {
+            font-size: 20px;
+            color: var(--gold-light);
+            font-weight: 600;
+        }
+        
+        .victory { color: var(--green-primary); }
+        .defeat { color: var(--red-primary); }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--gold-dark);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--gold-primary);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 28px;
+                letter-spacing: 4px;
+            }
+            
+            .selection-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .battle-info {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 加载动画 */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .loading-text {
+            font-family: 'ZCOOL XiaoWei', serif;
+            font-size: 24px;
+            color: var(--gold-primary);
+            margin-top: 20px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        
+        .taiji {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(90deg, #fff 50%, #000 50%);
+            animation: spin 3s linear infinite;
+            position: relative;
+        }
+        
+        .taiji::before,
+        .taiji::after {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        
+        .taiji::before {
+            top: 0;
+            left: 20px;
+            background: #fff;
+        }
+        
+        .taiji::after {
+            bottom: 0;
+            left: 20px;
+            background: #000;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 进度条 */
+        .progress-steps {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            gap: 10px;
+        }
+        
+        .step {
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            text-align: center;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-gold);
+            color: var(--text-muted);
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .step.active {
+            background: var(--gold-primary);
+            color: var(--bg-primary);
+            box-shadow: 0 0 15px var(--glow-gold);
+        }
+        
+        .step.completed {
+            background: var(--green-primary);
+            border-color: var(--green-primary);
+            color: white;
+        }
+        
+        .step-line {
+            width: 60px;
+            height: 2px;
+            background: var(--border-gold);
+            align-self: center;
+        }
+        
+        .step-line.completed {
+            background: var(--green-primary);
+        }
+        
+        /* 灵根显示 */
+        .spirit-root-display {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+        }
+        
+        .spirit-root-quality {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .spirit-root-elements {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .element-icon {
+            width: 50px;
+            height: 50px;
+            line-height: 50px;
+            text-align: center;
+            border-radius: 50%;
+            font-size: 24px;
+            border: 2px solid;
+        }
+        
+        .element-jin { border-color: #f1c40f; color: #f1c40f; background: rgba(241, 196, 15, 0.1); }
+        .element-mu { border-color: #27ae60; color: #27ae60; background: rgba(39, 174, 96, 0.1); }
+        .element-shui { border-color: #3498db; color: #3498db; background: rgba(52, 152, 219, 0.1); }
+        .element-huo { border-color: #e74c3c; color: #e74c3c; background: rgba(231, 76, 60, 0.1); }
+        .element-tu { border-color: #e67e22; color: #e67e22; background: rgba(230, 126, 34, 0.1); }
+        .element-lei { border-color: #9b59b6; color: #9b59b6; background: rgba(155, 89, 182, 0.1); }
+        .element-bing { border-color: #00bcd4; color: #00bcd4; background: rgba(0, 188, 212, 0.1); }
+        
+        /* 日志区域 */
+        .log-container {
+            max-height: 200px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.4);
+            border-radius: 6px;
+            padding: 15px;
+            font-size: 14px;
+        }
+        
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+            color: var(--text-secondary);
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .log-time {
+            color: var(--text-muted);
+            margin-right: 10px;
+        }
+        
+        /* 工具提示 */
+        .tooltip {
+            position: relative;
+            cursor: help;
+            border-bottom: 1px dashed var(--gold-primary);
+        }
+        
+        .tooltip::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--gold-primary);
+            border-radius: 4px;
+            font-size: 13px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+        
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+        
+        /* 浮动动画 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .float-anim {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="starry-bg">
+        <div class="stars" id="stars"></div>
+    </div>
+    
+    <!-- 加载画面 -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="taiji"></div>
+        <div class="loading-text">天道启灵中...</div>
+    </div>
+    
+    <!-- 角色创建界面 -->
+    <div id="characterCreation" style="display: none;">
+        <div class="container">
+            <div class="game-header">
+                <div class="title-cn" style="font-size: 36px; margin-bottom: 10px;">✨⋆｡°✩ ༺ 角 色 创 建 ༻ ✩°｡⋆✨</div>
+                <div class="divider">⚜️</div>
+                <p style="color: var(--text-secondary); text-align: center; margin-top: 10px;">天玄历元年，你降临在这片修仙大陆...</p>
+            </div>
+            
+            <!-- 进度条 -->
+            <div class="progress-steps">
+                <div class="step active" id="step1">1</div>
+                <div class="step-line" id="line1"></div>
+                <div class="step" id="step2">2</div>
+                <div class="step-line" id="line2"></div>
+                <div class="step" id="step3">3</div>
+                <div class="step-line" id="line3"></div>
+                <div class="step" id="step4">4</div>
+                <div class="step-line" id="line4"></div>
+                <div class="step" id="step5">5</div>
+                <div class="step-line" id="line5"></div>
+                <div class="step" id="step6">6</div>
+            </div>
+            
+            <!-- 步骤1：姓名性别 -->
+            <div class="card" id="createStep1">
+                <div class="card-title">📝 第一步：姓名与性别</div>
+                <div class="input-group">
+                    <label>请输入你的道名</label>
+                    <input type="text" id="charName" placeholder="例如：李青云、苏慕雪..." maxlength="10">
+                </div>
+                <div class="gender-select">
+                    <div class="gender-option" data-gender="male" onclick="selectGender('male')">
+                        <div class="gender-icon">👨</div>
+                        <div>男</div>
+                    </div>
+                    <div class="gender-option" data-gender="female" onclick="selectGender('female')">
+                        <div class="gender-icon">👩</div>
+                        <div>女</div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="nextStep(1)">下一步 →</button>
+                </div>
+            </div>
+            
+            <!-- 步骤2：种族选择 -->
+            <div class="card" id="createStep2" style="display: none;">
+                <div class="card-title">🧬 第二步：选择种族</div>
+                <div class="selection-grid" id="raceSelection"></div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="prevStep(2)">← 上一步</button>
+                    <button class="btn btn-primary" onclick="nextStep(2)">下一步 →</button>
+                </div>
+            </div>
+            
+            <!-- 步骤3：年龄选择 -->
+            <div class="card" id="createStep3" style="display: none;">
+                <div class="card-title">🎂 第三步：选择年龄</div>
+                <div class="selection-grid" id="ageSelection"></div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="prevStep(3)">← 上一步</button>
+                    <button class="btn btn-primary" onclick="nextStep(3)">下一步 →</button>
+                </div>
+            </div>
+            
+            <!-- 步骤4：出生地选择 -->
+            <div class="card" id="createStep4" style="display: none;">
+                <div class="card-title">🗺️ 第四步：选择出生地</div>
+                <div class="selection-grid" id="regionSelection"></div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="prevStep(4)">← 上一步</button>
+                    <button class="btn btn-primary" onclick="nextStep(4)">下一步 →</button>
+                </div>
+            </div>
+            
+            <!-- 步骤5：开局包选择 -->
+            <div class="card" id="createStep5" style="display: none;">
+                <div class="card-title">🎒 第五步：选择开局资产包</div>
+                <div class="selection-grid" id="packageSelection"></div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="prevStep(5)">← 上一步</button>
+                    <button class="btn btn-primary" onclick="nextStep(5)">下一步 →</button>
+                </div>
+            </div>
+            
+            <!-- 步骤6：道韵选择 -->
+            <div class="card" id="createStep6" style="display: none;">
+                <div class="card-title">🌟 第六步：选择先天道韵</div>
+                <div class="selection-grid" id="daoyunSelection"></div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="prevStep(6)">← 上一步</button>
+                    <button class="btn btn-primary" onclick="generateSpiritRoot()">✨ 灵根觉醒，踏入仙途</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 灵根觉醒界面 -->
+    <div id="spiritRootScreen" style="display: none;">
+        <div class="container">
+            <div class="card" style="text-align: center; padding: 50px 20px;">
+                <div class="title-cn" style="font-size: 32px; margin-bottom: 20px;">🌟 灵 根 觉 醒 🌟</div>
+                <div class="divider">⚜️</div>
+                <div id="spiritRootResult"></div>
+                <div style="margin-top: 30px;">
+                    <button class="btn btn-primary btn-lg" onclick="startGame()" style="font-size: 18px; padding: 15px 40px;">
+                        ✨ 踏入天玄大陆 ✨
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 游戏主界面 -->
+    <div id="gameMain" style="display: none;">
+        <div class="container">
+            <!-- 标题 -->
+            <div style="text-align: center; padding: 20px 0;">
+                <div class="title-cn" style="font-size: 28px;">✨⋆｡°✩ ༺ 本 月 修 仙 状 态 ༻ ✩°｡⋆✨</div>
+            </div>
+            
+            <!-- 状态栏 -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+                    <div>
+                        <span class="gold-text">🌙 天玄历·</span><span id="gameDate">元年·1月</span>
+                        <span style="margin-left: 20px;"><span class="gold-text">🎂 骨龄：</span><span id="charAge">16</span>岁</div>
+                    <div>
+                        <span class="gold-text">⏳ 寿元余：</span><span id="lifespan">84</span>年
+                    </div>
+                </div>
+                <div style="color: var(--text-secondary); margin-bottom: 15px;">
+                    <span class="gold-text">📍 所在：</span><span id="charLocation">中州圣城</span>
+                </div>
+                
+                <div class="divider" style="margin: 10px 0;"></div>
+                
+                <!-- 核心属性 -->
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="status-icon">🧬</span>
+                        <div class="status-info">
+                            <div class="status-label">修为境界</div>
+                            <div class="status-value" id="cultivationLevel">凡人境·炼体期</div>
+                        </div>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon">⚔️</span>
+                        <div class="status-info">
+                            <div class="status-label">战力</div>
+                            <div class="status-value"><span id="battlePower">5</span> <span style="font-size:12px;color:var(--text-muted);">(外显:<span id="visiblePower">5</span>)</span></div>
+                        </div>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon">💎</span>
+                        <div class="status-info">
+                            <div class="status-label">下品灵石</div>
+                            <div class="status-value" id="spiritStones">10</div>
+                        </div>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon">🏠</span>
+                        <div class="status-info">
+                            <div class="status-label">洞府</div>
+                            <div class="status-value" id="caveLevel">凡人客栈</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 五维道基 -->
+                <div style="margin-top: 15px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div>
+                            <div class="attr-bar">
+                                <div class="attr-bar-label">
+                                    <span>📖 悟性</span>
+                                    <span id="wuxingVal">5</span>
+                                </div>
+                                <div class="attr-bar-track">
+                                    <div class="attr-bar-fill fill-cyan" id="wuxingBar" style="width: 5%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="attr-bar">
+                                <div class="attr-bar-label">
+                                    <span>💜 道心</span>
+                                    <span id="daoxinVal">5</span>
+                                </div>
+                                <div class="attr-bar-track">
+                                    <div class="attr-bar-fill fill-purple" id="daoxinBar" style="width: 5%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="attr-bar">
+                                <div class="attr-bar-label">
+                                    <span>💪 根骨</span>
+                                    <span id="genguVal">5</span>
+                                </div>
+                                <div class="attr-bar-track">
+                                    <div class="attr-bar-fill fill-red" id="genguBar" style="width: 5%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="attr-bar">
+                                <div class="attr-bar-label">
+                                    <span>🍀 气运</span>
+                                    <span id="qiyunVal">5</span>
+                                </div>
+                                <div class="attr-bar-track">
+                                    <div class="attr-bar-fill fill-green" id="qiyunBar" style="width: 5%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 15px; font-size: 14px; color: var(--text-secondary);">
+                    <span>🌟 先天道韵：<span class="gold-text" id="daoyunName">明察秋毫</span> Lv.<span id="daoyunLevel">1</span></span>
+                    <span style="margin-left: 20px;">📜 主修功法：<span id="gongfaName">《基础吐纳术》</span> Lv.<span id="gongfaLevel">1</span></span>
+                </div>
+            </div>
+            
+            <!-- 天机简报 -->
+            <div class="card">
+                <div class="card-title">🔮 天机简报</div>
+                <div id="tianjiNews"></div>
+            </div>
+            
+            <!-- 未竟仙途 -->
+            <div class="card">
+                <div class="card-title">📜 未竟仙途</div>
+                <div id="questList"></div>
+            </div>
+            
+            <!-- 决策罗盘 -->
+            <div class="card">
+                <div class="card-title">✍️ 决策罗盘 · 本月你可以考虑以下行动</div>
+                <div id="decisionPanel"></div>
+                <div class="divider">⚜️</div>
+                <div style="margin-top: 15px;">
+                    <div class="input-group">
+                        <label>🖋️ 或自由描述你的行动</label>
+                        <input type="text" id="customAction" placeholder="例如：在坊市闲逛、尝试突破境界、拜访某位道友...">
+                    </div>
+                    <div style="text-align: center;">
+                        <button class="btn btn-primary" onclick="executeCustomAction()">✨ 执行行动</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 操作日志 -->
+            <div class="card">
+                <div class="card-title">📋 修仙日志</div>
+                <div class="log-container" id="gameLog"></div>
+            </div>
+            
+            <!-- 底部按钮 -->
+            <div style="text-align: center; padding: 20px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                <button class="btn" onclick="saveGame()">💾 存档</button>
+                <button class="btn" onclick="showSaveCode()">📋 查看道果码</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 月末结算面板 -->
+    <div class="settlement-panel" id="settlementPanel">
+        <div class="settlement-content">
+            <div class="settlement-title">🌙 月 末 结 算 🌙</div>
+            <div class="settlement-subtitle" id="settlementDate">天玄历·元年·1月</div>
+            <div class="divider">⚜️</div>
+            <div id="settlementContent"></div>
+            <div style="text-align: center; margin-top: 25px;">
+                <button class="btn btn-primary" onclick="closeSettlement()">继续仙途 →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 游戏数据定义 ====================
+        const GAME_VERSION = 'V8.1.3';
+        
+        const RACES = [
+            { id: 'human', name: '人族', icon: '👤', bonus: '悟性+5%', desc: '适应性最强，各大势力均有分布', wuxing: 5 },
+            { id: 'demon', name: '妖族', icon: '🐉', bonus: '根骨+10%', desc: '修炼到一定境界可化形，妖域有天然优势', gengu: 10 },
+            { id: 'spirit', name: '灵族', icon: '🧚', bonus: '气运+5%', desc: '草木金石精粹化形，寿元绵长，族人稀少', qiyun: 5 }
+        ];
+        
+        const AGE_GROUPS = [
+            { id: 'young', name: '16-25岁（少年/青年）', bonus: 'NPC倾向宽容教导，拜师入宗等事件更易触发', ageRange: [16, 25], wuxing: 0, daoxin: 0, gengu: 0 },
+            { id: 'prime', name: '26-45岁（壮年）', bonus: '初始修为略高，但"宗门新秀"类事件不可用', ageRange: [26, 45], wuxing: 0, daoxin: 0, gengu: 0, initLevel: 12 },
+            { id: 'middle', name: '46-60岁（中老年）', bonus: '道心初始加成，根骨相关判定有衰减', ageRange: [46, 60], daoxin: 5, gengu: -3 },
+            { id: 'old', name: '61-99岁（老年）', bonus: '需搭配特定开局包，初始道心与气运较高，寿元紧迫', ageRange: [61, 99], daoxin: 8, qiyun: 5, restricted: true }
+        ];
+        
+        const REGIONS = [
+            { id: 'zhongzhou', name: '中州圣城', icon: '🏛️', bonus: '气运+1', desc: '宗门林立，信息最密集，竞争最激烈', qiyun: 1 },
+            { id: 'donghuang', name: '东荒妖域', icon: '🌲', bonus: '根骨+10%', desc: '妖族祖地，炼体功法众多', gengu: 10 },
+            { id: 'nanming', name: '南明离火域', icon: '🔥', bonus: '魅力+1', desc: '炼器圣地，火系天堂，地下黑市发达', meili: 1 },
+            { id: 'xiji', name: '西极玄冰域', icon: '❄️', bonus: '悟性+5%', desc: '剑修圣地，阵法符箓传承悠久', wuxing: 5 },
+            { id: 'beiming', name: '北冥瀚海', icon: '🌊', bonus: '商贾嗅觉+5%', desc: '散修天堂，坊市密布，海外仙岛众多', shanggu: 5 },
+            { id: 'lingnan', name: '岭南百越', icon: '🌴', bonus: '根骨+5%', desc: '奇虫异兽遍布，毒功驱兽发源地', gengu: 5 },
+            { id: 'haiwai', name: '海外仙岛', icon: '🏝️', bonus: '气运+5%', desc: '散修联盟总部，上古遗府常现', qiyun: 5 }
+        ];
+        
+        const PACKAGES = [
+            { id: 1, name: '天生道体', icon: '⚔️', items: '下品储物袋+凡器长剑+灵石十枚', initLevel: 10, initRelation: '恩师1人(好感40~60)', destiny: '圣体之路', destinyDesc: '解开荒古圣体封印，成为万古战仙' },
+            { id: 2, name: '坊市学徒', icon: '💰', items: '小型储物袋+中品凡器+灵石五十枚', initLevel: 10, initStones: 50, initRelation: '坊市商贩数人(20~40)', destiny: '财可通神', destinyDesc: '建立通天商会，以财力撬动修仙界' },
+            { id: 3, name: '没落血脉', icon: '🏠', items: '家族偏院+下品法器+灵石三十枚', initLevel: 10, initStones: 30, initRelation: '族人若干(好感10~30)', destiny: '血脉复兴', destinyDesc: '解开家族诅咒，重振苍梧古族' },
+            { id: 4, name: '遗孤散修', icon: '🎒', items: '残破洞府(临时)+下品法器+灵石十五枚', initLevel: 11, initStones: 15, initRelation: '散修旧识三五位(好感5~20)', destiny: '逆境求生', destinyDesc: '以散修之身打破弱肉强食铁律' },
+            { id: 5, name: '转世大能', icon: '🔄', items: '凡人小屋+凡器短剑+灵石五枚', initLevel: 10, initStones: 5, initRelation: '无任何故交', destiny: '再证大道', destinyDesc: '找回前世遗产，开辟超越前世的道途' },
+            { id: 6, name: '佛道童子', icon: '📿', items: '随身经卷数册+青布僧袍/道袍+灵石八枚', initLevel: 10, initStones: 8, initRelation: '师门旧识数人(好感30~50)', destiny: '红尘问道', destinyDesc: '入世体悟众生百态' },
+            { id: 7, name: '炼丹世家', icon: '⚗️', items: '丹炉一尊+下品丹药十瓶+灵石八十两', initLevel: 10, initStones: 80, initRelation: '丹道同行数家(好感20~35)', destiny: '丹道至尊', destinyDesc: '炼制九转金丹', initSkill: { name: '炼丹', level: 5 } },
+            { id: 8, name: '宗门杂役', icon: '🧹', items: '宗门杂役房一间+旧法器+灵石十枚', initLevel: 11, initStones: 10, initRelation: '父亲旧识二三人(好感20~40)', destiny: '宗门逆袭', destinyDesc: '从杂役到圣子，改革腐朽体制' },
+            { id: 9, name: '铸剑山庄', icon: '🔨', items: '铸造工坊一间+炼器炉一尊+灵石五十枚', initLevel: 10, initStones: 50, initRelation: '炼器同行三五家(好感10~25)', destiny: '百兵之祖', destinyDesc: '锻造绝世神兵', initSkill: { name: '炼器', level: 5 } },
+            { id: 10, name: '大器晚成', icon: '📖', items: '凡人小屋+基础功法残卷+灵石三枚', initLevel: 10, initStones: 3, initRelation: '同病相怜散修数人(好感15~30)', destiny: '我命由我不由天', destinyDesc: '自创功法，撕碎废材标签' }
+        ];
+        
+        const DAOYUN = [
+            { id: 1, name: '明察秋毫', icon: '👁️', effect: '识破幻术、探索秘境类判定+20%', upgrade: '主动探索、破解阵法、鉴定灵物' },
+            { id: 2, name: '未卜先知', icon: '🔮', effect: '危机预警、机缘感应类判定+20%', upgrade: '经历险境、验证直觉' },
+            { id: 3, name: '七窍玲珑', icon: '💫', effect: '社交破冰、辨识谎言类判定+20%', upgrade: '深度交谈、化解心结' },
+            { id: 4, name: '道音灌耳', icon: '🎵', effect: '论道说服、谈判交涉类判定+20%', upgrade: '公开讲道、收徒传法' },
+            { id: 5, name: '过目不忘', icon: '📚', effect: '快速学习、典籍引用类判定+20%', upgrade: '阅读典籍、抄录丹方' },
+            { id: 6, name: '五行亲和', icon: '☯️', effect: '环境适应、抵抗属性压制类判定+20%', upgrade: '极端环境修炼' },
+            { id: 7, name: '磐石之志', icon: '🗿', effect: '抗压修炼、抵抗心魔类判定+20%', upgrade: '闭关苦修、拒绝诱惑' },
+            { id: 8, name: '天人感应', icon: '🌟', effect: '顿悟突破、机缘降临类判定+20%', upgrade: '静坐冥思、观察天地' },
+            { id: 9, name: '雷厉风行', icon: '⚡', effect: '行动速度、任务执行类判定+20%', upgrade: '制定计划并执行、追踪目标' },
+            { id: 10, name: '奇货可居', icon: '💎', effect: '交易谈判、价值判断类判定+20%', upgrade: '实际交易、鉴定灵物' }
+        ];
+        
+        const SPIRIT_ROOTS = [
+            { quality: '凡品', elements: ['金', '木'], purity: '低', speedMod: -20, color: '#95a5a6' },
+            { quality: '中品', elements: ['金', '水', '木'], purity: '中', speedMod: 0, color: '#3498db' },
+            { quality: '上品', elements: ['火'], purity: '高', speedMod: 20, color: '#9b59b6' },
+            { quality: '极品', elements: ['金'], purity: '天灵根', speedMod: 50, color: '#f1c40f' },
+            { quality: '异灵根', elements: ['雷'], purity: '异灵根', speedMod: 40, special: true, color: '#e74c3c' },
+            { quality: '废灵根', elements: ['金', '木', '水', '火', '土'], purity: '极低', speedMod: -50, special: '天劫威力减半', color: '#7f8c8d' }
+        ];
+        
+        const REALMS = [
+            { name: '凡人境', levels: [1, 10], expPerLevel: 50, lifespan: 100, ability: '基础战斗、使用凡器' },
+            { name: '炼气期', levels: [11, 20], expPerLevel: 150, lifespan: 150, ability: '神识外放、御器飞行(短距离)' },
+            { name: '筑基期', levels: [21, 40], expPerLevel: 350, lifespan: 250, ability: '真火炼丹、真元护体、收徒' },
+            { name: '金丹期', levels: [41, 60], expPerLevel: 650, lifespan: 500, ability: '丹火炼器、神识传音、势力创建' },
+            { name: '元婴期', levels: [61, 80], expPerLevel: 1000, lifespan: 1000, ability: '元婴离体、夺舍、分身术' },
+            { name: '化神期', levels: [81, 95], expPerLevel: 1800, lifespan: 3000, ability: '法则领域、虚空挪移' },
+            { name: '渡劫/大乘', levels: [96, 100], expPerLevel: 3000, lifespan: 99999, ability: '天劫感应、飞升资格' }
+        ];
+        
+        const BATTLE_RATINGS = [
+            { name: '凡尘', min: 1, max: 40 },
+            { name: '初窥', min: 15, max: 80 },
+            { name: '登堂', min: 30, max: 150 },
+            { name: '入室', min: 60, max: 250 },
+            { name: '宗师', min: 100, max: 380 },
+            { name: '尊者', min: 180, max: 500 },
+            { name: '飞升', min: 300, max: 600 }
+        ];
+        
+        const DICE_RESULTS = [
+            { name: '⚡天赐良机', prob: 8, mod: 25, desc: '对手关键时刻真气逆行，露出致命破绽' },
+            { name: '🌟鸿运当头', prob: 12, mod: 15, desc: '脑海中闪过精妙破解之法，运势在你这边' },
+            { name: '🍀小有机缘', prob: 20, mod: 8, desc: '一阵风沙迷了对方眼睛，抢得先手' },
+            { name: '⚖️中规中矩', prob: 20, mod: 0, desc: '一切如常，胜败全凭真本事' },
+            { name: '🌫️小有波折', prob: 20, mod: -8, desc: '脚下踏空，身形微滞，节奏被打乱' },
+            { name: '💨时运不济', prob: 12, mod: -15, desc: '对方突然祭出秘宝，打乱全盘计划' },
+            { name: '💀天意弄人', prob: 8, mod: -25, desc: '最强一击被天然克制，灵力反噬' }
+        ];
+        
+        const CAVE_LEVELS = [
+            { level: 0, name: '凡人客栈', cost: 30, bonus: 0 },
+            { level: 1, name: '散修洞府', cost: 200, bonus: 5 },
+            { level: 2, name: '小型洞府', cost: 800, bonus: 10 },
+            { level: 3, name: '中型洞府', cost: 3000, bonus: 15 },
+            { level: 4, name: '大型洞府', cost: 10000, bonus: 20 },
+            { level: 5, name: '福地', cost: 50000, bonus: 30 },
+            { level: 6, name: '洞天', cost: 200000, bonus: 40 },
+            { level: 7, name: '圣地道场', cost: 1000000, bonus: 50 },
+            { level: 8, name: '小世界', cost: 99999999, bonus: 80 }
+        ];
+        
+        // ==================== 游戏状态 ====================
+        let gameState = {
+            // 角色基础
+            name: '',
+            gender: '',
+            race: '',
+            age: 16,
+            region: '',
+            package: null,
+            daoyun: null,
+            spiritRoot: null,
+            
+            // 时间
+            year: 1,
+            month: 1,
+            
+            // 修为
+            level: 10,
+            exp: 0,
+            expToNext: 50,
+            realm: '凡人境',
+            lifespan: 100,
+            
+            // 道基
+            wuxing: 5,
+            daoxin: 5,
+            gengu: 5,
+            qiyun: 5,
+            xuemai: 0,
+            
+            // 道韵
+            daoyunLevel: 1,
+            daoyunExp: 0,
+            
+            // 功法
+            gongfa: '基础吐纳术',
+            gongfaLevel: 1,
+            gongfaGrade: '凡品',
+            
+            // 战力
+            equipmentLevel: 0,
+            equipmentName: '凡器长剑',
+            visiblePower: 5,
+            powerCharge: 0,
+            
+            // 资产
+            stones: 10,
+            caveLevel: 0,
+            
+            // 修仙百艺
+            skills: {},
+            
+            // 关系
+            npcs: [],
+            friends: [],
+            enemies: [],
+            
+            // 任务
+            quests: [],
+            destinyStage: 1,
+            destinyStatus: 'waiting',
+            destinyWaitYears: 0,
+            
+            // 其他
+            inventory: [],
+            currentLocation: '',
+            battleRating: '凡尘',
+            logs: [],
+            monthlyActions: [],
+            tianjiNews: []
+        };
+        
+        let creationState = {
+            currentStep: 1,
+            name: '',
+            gender: '',
+            race: '',
+            ageGroup: '',
+            region: '',
+            package: null,
+            daoyun: null
+        };
+        
+        // ==================== 初始化 ====================
+        function init() {
+            createStars();
+            loadRaces();
+            loadAges();
+            loadRegions();
+            loadPackages();
+            loadDaoyun();
+            
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('characterCreation').style.display = 'block';
+            }, 1500);
+        }
+        
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.width = (Math.random() * 2 + 1) + 'px';
+                star.style.height = star.style.width;
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        function loadRaces() {
+            const container = document.getElementById('raceSelection');
+            container.innerHTML = RACES.map(r => `
+                <div class="selection-card" data-id="${r.id}" onclick="selectOption('race', '${r.id}')">
+                    <div style="font-size: 36px; margin-bottom: 10px;">${r.icon}</div>
+                    <div class="sel-name">${r.name}</div>
+                    <div class="sel-bonus">${r.bonus}</div>
+                    <div class="sel-desc">${r.desc}</div>
+                </div>
+            `).join('');
+        }
+        
+        function loadAges() {
+            const container = document.getElementById('ageSelection');
+            container.innerHTML = AGE_GROUPS.map(a => `
+                <div class="selection-card" data-id="${a.id}" onclick="selectOption('age', '${a.id}')">
+                    <div style="font-size: 36px; margin-bottom: 10px;">🎂</div>
+                    <div class="sel-name">${a.name}</div>
+                    <div class="sel-bonus">${a.bonus}</div>
+                </div>
+            `).join('');
+        }
+        
+        function loadRegions() {
+            const container = document.getElementById('regionSelection');
+            container.innerHTML = REGIONS.map(r => `
+                <div class="selection-card" data-id="${r.id}" onclick="selectOption('region', '${r.id}')">
+                    <div style="font-size: 36px; margin-bottom: 10px;">${r.icon}</div>
+                    <div class="sel-name">${r.name}</div>
+                    <div class="sel-bonus">${r.bonus}</div>
+                    <div class="sel-desc">${r.desc}</div>
+                </div>
+            `).join('');
+        }
+        
+        function loadPackages() {
+            const container = document.getElementById('packageSelection');
+            container.innerHTML = PACKAGES.map(p => `
+                <div class="selection-card" data-id="${p.id}" onclick="selectOption('package', ${p.id})">
+                    <div style="font-size: 36px; margin-bottom: 10px;">${p.icon}</div>
+                    <div class="sel-name">${p.id}. ${p.name}</div>
+                    <div class="sel-bonus">${p.destiny}</div>
+                    <div class="sel-desc">${p.destinyDesc}</div>
+                    <div style="margin-top: 8px; font-size: 13px; color: var(--text-muted);">初始资产：${p.items}</div>
+                </div>
+            `).join('');
+        }
+        
+        function loadDaoyun() {
+            const container = document.getElementById('daoyunSelection');
+            container.innerHTML = DAOYUN.map(d => `
+                <div class="selection-card" data-id="${d.id}" onclick="selectOption('daoyun', ${d.id})">
+                    <div style="font-size: 36px; margin-bottom: 10px;">${d.icon}</div>
+                    <div class="sel-name">${d.id}. ${d.name}</div>
+                    <div class="sel-bonus">${d.effect}</div>
+                    <div class="sel-desc" style="margin-top: 5px;">升级方式：${d.upgrade}</div>
+                </div>
+            `).join('');
+        }
+        
+        // ==================== 角色创建流程 ====================
+        function selectGender(gender) {
+            creationState.gender = gender;
+            document.querySelectorAll('.gender-option').forEach(el => el.classList.remove('selected'));
+            document.querySelector(`.gender-option[data-gender="${gender}"]`).classList.add('selected');
+        }
+        
+        function selectOption(type, id) {
+            const containerMap = {
+                race: '#raceSelection',
+                age: '#ageSelection',
+                region: '#regionSelection',
+                package: '#packageSelection',
+                daoyun: '#daoyunSelection'
+            };
+            
+            document.querySelectorAll(`${containerMap[type]} .selection-card`).forEach(el => el.classList.remove('selected'));
+            document.querySelector(`${containerMap[type]} .selection-card[data-id="${id}"]`).classList.add('selected');
+            
+            if (type === 'race') creationState.race = id;
+            else if (type === 'age') creationState.ageGroup = id;
+            else if (type === 'region') creationState.region = id;
+            else if (type === 'package') creationState.package = PACKAGES.find(p => p.id === id);
+            else if (type === 'daoyun') creationState.daoyun = DAOYUN.find(d => d.id === id);
+        }
+        
+        function nextStep(currentStep) {
+            if (currentStep === 1) {
+                const name = document.getElementById('charName').value.trim();
+                if (!name) {
+                    alert('请输入你的道名！');
+                    return;
+                }
+                if (!creationState.gender) {
+                    alert('请选择性别！');
+                    return;
+                }
+                creationState.name = name;
+            } else if (currentStep === 2 && !creationState.race) {
+                alert('请选择种族！');
+                return;
+            } else if (currentStep === 3 && !creationState.ageGroup) {
+                alert('请选择年龄！');
+                return;
+            } else if (currentStep === 4 && !creationState.region) {
+                alert('请选择出生地！');
+                return;
+            } else if (currentStep === 5 && !creationState.package) {
+                alert('请选择开局资产包！');
+                return;
+            }
+            
+            // 更新步骤显示
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            document.getElementById(`step${currentStep}`).classList.add('completed');
+            document.getElementById(`line${currentStep}`).classList.add('completed');
+            document.getElementById(`step${currentStep + 1}`).classList.add('active');
+            
+            // 切换步骤
+            document.getElementById(`createStep${currentStep}`).style.display = 'none';
+            document.getElementById(`createStep${currentStep + 1}`).style.display = 'block';
+            creationState.currentStep = currentStep + 1;
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        function prevStep(currentStep) {
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            document.getElementById(`step${currentStep - 1}`).classList.remove('completed');
+            document.getElementById(`step${currentStep - 1}`).classList.add('active');
+            document.getElementById(`line${currentStep - 1}`).classList.remove('completed');
+            
+            document.getElementById(`createStep${currentStep}`).style.display = 'none';
+            document.getElementById(`createStep${currentStep - 1}`).style.display = 'block';
+            creationState.currentStep = currentStep - 1;
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        function generateSpiritRoot() {
+            if (!creationState.daoyun) {
+                alert('请选择先天道韵！');
+                return;
+            }
+            
+            // 随机灵根（根据开局包有保底）
+            let spiritRoot;
+            const pkgId = creationState.package.id;
+            
+            // 某些包有特殊灵根保底
+            if (pkgId === 10) {
+                // 大器晚成 → 废灵根
+                spiritRoot = SPIRIT_ROOTS[5];
+            } else if (pkgId === 1) {
+                // 天生道体 → 至少中品
+                const options = [SPIRIT_ROOTS[1], SPIRIT_ROOTS[2], SPIRIT_ROOTS[3]];
+                spiritRoot = options[Math.floor(Math.random() * options.length)];
+            } else {
+                const rand = Math.random();
+                if (rand < 0.05) spiritRoot = SPIRIT_ROOTS[4]; // 异灵根 5%
+                else if (rand < 0.10) spiritRoot = SPIRIT_ROOTS[3]; // 极品 5%
+                else if (rand < 0.25) spiritRoot = SPIRIT_ROOTS[2]; // 上品 15%
+                else if (rand < 0.55) spiritRoot = SPIRIT_ROOTS[1]; // 中品 30%
+                else if (rand < 0.70) spiritRoot = SPIRIT_ROOTS[5]; // 废灵根 15%
+                else spiritRoot = SPIRIT_ROOTS[0]; // 凡品 30%
+            }
+            
+            creationState.spiritRoot = spiritRoot;
+            
+            // 显示灵根结果
+            showSpiritRootResult(spiritRoot);
+        }
+        
+        function showSpiritRootResult(root) {
+            document.getElementById('characterCreation').style.display = 'none';
+            document.getElementById('spiritRootScreen').style.display = 'block';
+            
+            const elementIcons = {
+                '金': { icon: '金', cls: 'element-jin' },
+                '木': { icon: '木', cls: 'element-mu' },
+                '水': { icon: '水', cls: 'element-shui' },
+                '火': { icon: '火', cls: 'element-huo' },
+                '土': { icon: '土', cls: 'element-tu' },
+                '雷': { icon: '雷', cls: 'element-lei' },
+                '冰': { icon: '冰', cls: 'element-bing' },
+                '风': { icon: '风', cls: 'element-lei' },
+                '暗': { icon: '暗', cls: 'element-bing' },
+                '光': { icon: '光', cls: 'element-jin' }
+            };
+            
+            let elementsHtml = root.elements.map(e => {
+                const el = elementIcons[e] || { icon: e, cls: 'element-jin' };
+                return `<div class="element-icon ${el.cls}">${el.icon}</div>`;
+            }).join('');
+            
+            let specialText = '';
+            if (root.special) {
+                specialText = `<div class="red-text" style="margin-top:10px; font-size:16px;">✨ 特殊效果：${root.special}</div>`;
+            }
+            
+            document.getElementById('spiritRootResult').innerHTML = `
+                <div class="spirit-root-display">
+                    <div style="font-size: 18px; color: var(--text-secondary); margin-bottom: 10px;">天地感应，灵根显现——</div>
+                    <div class="spirit-root-quality" style="color: ${root.color};">${root.quality}${root.purity !== '中' && root.purity !== '低' ? '·' + root.purity : ''}</div>
+                    <div style="color: var(--text-secondary);">修炼速度：${root.speedMod >= 0 ? '+' : ''}${root.speedMod}%</div>
+                    <div class="spirit-root-elements">${elementsHtml}</div>
+                    ${specialText}
+                </div>
+                <div style="margin-top: 20px; color: var(--text-secondary); line-height: 2;">
+                    姓名：<span class="gold-text">${creationState.name}</span><br>
+                    种族：<span class="gold-text">${RACES.find(r => r.id === creationState.race).name}</span><br>
+                    年龄：<span class="gold-text">${AGE_GROUPS.find(a => a.id === creationState.ageGroup).name.split('（')[0]}</span><br>
+                    出生地：<span class="gold-text">${REGIONS.find(r => r.id === creationState.region).name}</span><br>
+                    天命：<span class="purple-text">【${creationState.package.destiny}】</span>${creationState.package.destinyDesc}<br>
+                    道韵：<span class="cyan-text">${creationState.daoyun.name}</span>
+                </div>
+            `;
+        }
+        
+        function startGame() {
+            // 初始化游戏状态
+            gameState.name = creationState.name;
+            gameState.gender = creationState.gender;
+            gameState.race = creationState.race;
+            gameState.region = creationState.region;
+            gameState.package = creationState.package;
+            gameState.daoyun = creationState.daoyun;
+            gameState.spiritRoot = creationState.spiritRoot;
+            
+            // 设置年龄
+            const ageGroup = AGE_GROUPS.find(a => a.id === creationState.ageGroup);
+            gameState.age = Math.floor(Math.random() * (ageGroup.ageRange[1] - ageGroup.ageRange[0])) + ageGroup.ageRange[0];
+            
+            // 设置初始修为
+            gameState.level = creationState.package.initLevel || 10;
+            gameState.lifespan = getRealmByLevel(gameState.level).lifespan;
+            
+            // 设置初始灵石
+            gameState.stones = creationState.package.initStones || 10;
+            
+            // 应用属性加成
+            const race = RACES.find(r => r.id === creationState.race);
+            const region = REGIONS.find(r => r.id === creationState.region);
+            
+            if (race.wuxing) gameState.wuxing += race.wuxing;
+            if (race.gengu) gameState.gengu += race.gengu;
+            if (race.qiyun) gameState.qiyun += race.qiyun;
+            if (region.wuxing) gameState.wuxing += region.wuxing;
+            if (region.gengu) gameState.gengu += region.gengu;
+            if (region.qiyun) gameState.qiyun += region.qiyun;
+            if (ageGroup.daoxin) gameState.daoxin += ageGroup.daoxin;
+            if (ageGroup.gengu) gameState.gengu += ageGroup.gengu;
+            if (ageGroup.qiyun) gameState.qiyun += ageGroup.qiyun;
+            
+            // 应用灵根加成
+            const rootMod = gameState.spiritRoot.speedMod / 100;
+            
+            // 设置初始技能
+            if (creationState.package.initSkill) {
+                gameState.skills[creationState.package.initSkill.name] = creationState.package.initSkill.level;
+            }
+            
+            // 设置地点
+            gameState.currentLocation = region.name;
+            
+            // 生成初始NPC
+            generateInitialNPCs();
+            
+            // 生成初始任务
+            generateInitialQuests();
+            
+            // 生成初始天机简报
+            generateTianjiNews();
+            
+            // 切换到游戏界面
+            document.getElementById('spiritRootScreen').style.display = 'none';
+            document.getElementById('gameMain').style.display = 'block';
+            
+            // 更新UI
+            updateGameUI();
+            
+            addLog(`🌟 ${gameState.name}降临天玄大陆，于${region.name}开始了修仙之路...`);
+            addLog(`📜 天命主线【${creationState.package.destiny}】已开启！`);
+        }
+        
+        function generateInitialNPCs() {
+            const npcNames = ['青云子', '玄风道长', '药老', '陈掌柜', '林师兄', '王寡妇', '赵管事', '小蝶', '墨先生', '醉道人'];
+            const npcTitles = ['散修', '外门弟子', '坊市掌柜', '炼丹师', '炼器师', '符师', '游侠', '猎户', '书生', '神秘人'];
+            
+            for (let i = 0; i < 5; i++) {
+                const npcLevel = Math.floor(Math.random() * 15) + 1;
+                gameState.npcs.push({
+                    id: i,
+                    name: npcNames[i],
+                    title: npcTitles[i],
+                    level: npcLevel,
+                    power: npcLevel + Math.floor(Math.random() * 10),
+                    relation: Math.floor(Math.random() * 30) + 10,
+                    personality: DAOYUN[Math.floor(Math.random() * DAOYUN.length)].name,
+                    location: gameState.currentLocation
+                });
+            }
+        }
+        
+        function generateInitialQuests() {
+            gameState.quests.push({
+                type: 'main',
+                title: `【天命·${gameState.package.destiny}】`,
+                desc: getDestinyStageDesc(1),
+                status: 'waiting',
+                waitYears: 0
+            });
+        }
+        
+        function getDestinyStageDesc(stage) {
+            const destiny = gameState.package.destiny;
+            const stageDescs = {
+                '圣体之路': ['圣体初醒', '星辉战甲', '不灭战体', '因果清算', '星空试炼', '飞升抉择'],
+                '财可通神': ['第一桶金', '商会雏形', '垄断之路', '金钱与道义', '富可敌国', '财神抉择'],
+                '血脉复兴': ['族比扬名', '诅咒溯源', '古血觉醒', '复仇和解', '重建圣地', '寻祖守护'],
+                '逆境求生': ['师父遗泽', '散修尊严', '逍遥体觉', '散修逆袭', '天下无派', '散修之祖'],
+                '再证大道': ['魔功诱惑', '前世遗产', '轮回体觉', '斩断因果', '超越前世', '轮回守护'],
+                '红尘问道': ['入世第一课', '身份抉择', '功德金身', '立教传法', '大道之争', '极乐普度'],
+                '丹道至尊': ['父亲试炼', '丹盟挑战', '丹灵体觉', '丹道至尊', '九转金丹', '丹成飞升'],
+                '宗门逆袭': ['黑玉之谜', '外门大比', '铁面判官', '宗门政变', '道统之争', '万古宗师'],
+                '百兵之祖': ['神火之秘', '家族存亡', '兵主体觉', '神兵出世', '神兵择主', '神兵传承'],
+                '我命由我不由天': ['筑基丹骗局', '自创功法', '混沌体觉', '废材联盟', '大道至简', '废材圣地']
+            };
+            
+            const stages = stageDescs[destiny] || ['未知阶段'];
+            return stages[stage - 1] || '未知阶段';
+        }
+        
+        function generateTianjiNews() {
+            const newsTemplates = [
+                { region: '中州', text: '太虚宗与玄阴殿因灵脉之争在边境发生小规模斗法。' },
+                { region: '东荒', text: '有散修在妖兽森林深处发现疑似上古洞府的禁制。' },
+                { region: '南明', text: '本月炼器材料价格上涨一成，据说是火脉异动所致。' },
+                { region: '西极', text: '天剑宗下月将举行十年一度的剑修大会，胜者可入剑冢。' },
+                { region: '北冥', text: '海外传来消息，某座仙岛近日有霞光冲天，疑似异宝出世。' },
+                { region: '岭南', text: '百毒门与万兽山庄因毒兽培育起了争执，局势紧张。' },
+                { region: '本地', text: `${gameState.currentLocation}坊市最近来了不少外地散修，热闹非凡。` },
+                { region: '人物', text: '某位金丹真人闭关十年近日出关，据说已摸到元婴瓶颈。' }
+            ];
+            
+            gameState.tianjiNews = [];
+            const newsCount = Math.floor(Math.random() * 3) + 3;
+            
+            for (let i = 0; i < newsCount; i++) {
+                const news = newsTemplates[Math.floor(Math.random() * newsTemplates.length)];
+                gameState.tianjiNews.push(news);
+            }
+        }
+        
+        function getRealmByLevel(level) {
+            for (const realm of REALMS) {
+                if (level >= realm.levels[0] && level <= realm.levels[1]) {
+                    return realm;
+                }
+            }
+            return REALMS[REALMS.length - 1];
+        }
+        
+        function calculateBattlePower() {
+            return gameState.level + gameState.equipmentLevel + gameState.gongfaLevel;
+        }
+        
+        function getBattleRating(power) {
+            for (const rating of BATTLE_RATINGS) {
+                if (power >= rating.min && power <= rating.max) {
+                    return rating.name;
+                }
+            }
+            return '飞升';
+        }
+        
+        // ==================== 游戏UI更新 ====================
+        function updateGameUI() {
+            const realm = getRealmByLevel(gameState.level);
+            
+            // 基本信息
+            document.getElementById('gameDate').textContent = `${gameState.year}年·${gameState.month}月`;
+            document.getElementById('charAge').textContent = gameState.age;
+            document.getElementById('lifespan').textContent = gameState.lifespan - gameState.age;
+            document.getElementById('charLocation').textContent = gameState.currentLocation;
+            
+            // 修为境界
+            document.getElementById('cultivationLevel').textContent = `${realm.name}${gameState.level > 10 ? '·第' + (gameState.level - realm.levels[0] + 1) + '层' : ''}`;
+            
+            // 战力
+            const power = calculateBattlePower();
+            gameState.battleRating = getBattleRating(power);
+            document.getElementById('battlePower').textContent = power;
+            document.getElementById('visiblePower').textContent = gameState.visiblePower || power;
+            
+            // 灵石
+            document.getElementById('spiritStones').textContent = gameState.stones;
+            
+            // 洞府
+            document.getElementById('caveLevel').textContent = CAVE_LEVELS[gameState.caveLevel].name;
+            
+            // 道基
+            updateAttrBar('wuxing', gameState.wuxing);
+            updateAttrBar('daoxin', gameState.daoxin);
+            updateAttrBar('gengu', gameState.gengu);
+            updateAttrBar('qiyun', gameState.qiyun);
+            
+            // 道韵与功法
+            document.getElementById('daoyunName').textContent = gameState.daoyun.name;
+            document.getElementById('daoyunLevel').textContent = gameState.daoyunLevel;
+            document.getElementById('gongfaName').textContent = `《${gameState.gongfa}》`;
+            document.getElementById('gongfaLevel').textContent = gameState.gongfaLevel;
+            
+            // 天机简报
+            updateTianjiNews();
+            
+            // 未竟仙途
+            updateQuests();
+            
+            // 决策罗盘
+            updateDecisionPanel();
+            
+            // 日志
+            updateGameLog();
+        }
+        
+        function updateAttrBar(name, value) {
+            document.getElementById(`${name}Val`).textContent = value;
+            document.getElementById(`${name}Bar`).style.width = Math.min(value, 100) + '%';
+        }
+        
+        function updateTianjiNews() {
+            const container = document.getElementById('tianjiNews');
+            container.innerHTML = gameState.tianjiNews.map(news => `
+                <div class="news-item">
+                    <span class="news-region">【${news.region}】</span>${news.text}
+                </div>
+            `).join('');
+        }
+        
+        function updateQuests() {
+            const container = document.getElementById('questList');
+            let html = '';
+            
+            for (const quest of gameState.quests) {
+                const statusClass = quest.status === 'waiting' ? 'waiting' : 'active';
+                const statusText = quest.status === 'waiting' ? `待抉择（已等待${quest.waitYears || 0}年）` : '进行中';
+                html += `
+                    <div class="quest-item ${quest.type}">
+                        <span class="quest-status ${statusClass}">${statusText}</span>
+                        <span class="quest-title">${quest.title}</span>
+                        <div class="quest-desc">阶段：${quest.desc}</div>
+                    </div>
+                `;
+            }
+            
+            if (gameState.friends.length === 0 && gameState.monthlyActions.length < 3) {
+                html += `<div style="color: var(--text-muted); padding: 10px; text-align: center;">暂无其他仙途羁绊，可通过探索结识道友...</div>`;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        function updateDecisionPanel() {
+            const container = document.getElementById('decisionPanel');
+            let options = [];
+            let optNum = 1;
+            
+            // 天命之召（1-3月）
+            if (gameState.month >= 1 && gameState.month <= 3) {
+                options.push({ type: '天命', risk: false, text: `【天命·${gameState.package.destiny}】${getDestinyStageDesc(gameState.destinyStage)}——潜心修炼，为下一阶段做准备。` });
+                options.push({ type: '天命', risk: true, text: `【天命·${gameState.package.destiny}】⚠️主动寻找机缘，冒险推进主线剧情。` });
+            }
+            
+            // 因缘际会（6-7月）
+            if (gameState.month >= 6 && gameState.month <= 7) {
+                const events = ['参加宗门大比', '探索新近出世的秘境', '关注坊市年度拍卖会', '调查妖兽异动', '拜访附近高人'];
+                options.push({ type: '因缘', text: `【因缘】${events[Math.floor(Math.random() * events.length)]}——世界性事件，或许有大机缘。` });
+            }
+            
+            // 常规选项
+            const regularOptions = [
+                { type: '修炼', text: '【闭关】潜心修炼一个月，提升修为。' },
+                { type: '修炼', text: '【参悟】研读当前功法，提升功法层数。' },
+                { type: '探索', text: '【探索】在周边地区探索，寻找灵材或机缘。' },
+                { type: '坊市', text: '【坊市】前往坊市交易，购买所需物品。' },
+                { type: '历练', text: '【历练】外出猎杀妖兽，获取材料和战斗经验。' },
+                { type: '道缘', text: '【道缘】拜访附近的修士，维系或拓展人脉。' },
+                { type: '百艺', text: `【百艺】${gameState.package.initSkill ? '精进' + gameState.package.initSkill.name + '技艺' : '尝试学习一门修仙百艺'}。` },
+                { type: '洞府', text: '【洞府】打理洞府，或考虑升级更好的修炼场所。' },
+                { type: '休整', text: '【休整】放松身心，恢复状态，或许会有意外收获。' }
+            ];
+            
+            // 随机取几个常规选项
+            const shuffled = regularOptions.sort(() => Math.random() - 0.5);
+            for (let i = 0; i < Math.min(8, shuffled.length); i++) {
+                options.push(shuffled[i]);
+            }
+            
+            // 限制15个选项
+            options = options.slice(0, 15);
+            
+            container.innerHTML = options.map((opt, i) => {
+                const num = i + 1;
+                return `
+                    <button class="btn-option" onclick="selectDecision(${num})">
+                        <span class="opt-num">${num}</span>
+                        <span class="opt-tag">${opt.type}</span>
+                        ${opt.text}
+                        ${opt.risk ? '<span class="opt-risk"> ⚠️风险</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+            
+            gameState.currentOptions = options;
+        }
+        
+        function selectDecision(num) {
+            document.querySelectorAll('.btn-option').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('.btn-option')[num - 1].classList.add('selected');
+            gameState.selectedOption = num - 1;
+            
+            executeAction(gameState.currentOptions[num - 1]);
+        }
+        
+        function executeCustomAction() {
+            const action = document.getElementById('customAction').value.trim();
+            if (!action) {
+                alert('请输入你的行动描述！');
+                return;
+            }
+            
+            executeAction({ type: '自定义', text: action });
+            document.getElementById('customAction').value = '';
+        }
+        
+        function executeAction(action) {
+            let narrative = '';
+            let rewards = { exp: 0, stones: 0, wuxing: 0, daoxin: 0, gengu: 0, qiyun: 0, skillExp: 0 };
+            let battle = null;
+            
+            const caveBonus = CAVE_LEVELS[gameState.caveLevel].bonus / 100;
+            const rootMod = 1 + gameState.spiritRoot.speedMod / 100;
+            
+            // 根据行动类型生成结果
+            if (action.type === '天命') {
+                if (action.risk) {
+                    // 冒险推进主线
+                    if (Math.random() < 0.5) {
+                        narrative = `你决定冒险推进【${gameState.package.destiny}】的剧情。四处探访之下，你隐约摸到了一些线索，但也引起了一些不必要的注意...`;
+                        rewards.exp = 80;
+                        rewards.qiyun = 1;
+                        gameState.destinyStatus = 'active';
+                        addLog(`⚡ 天命主线【${gameState.package.destiny}】取得进展！`);
+                    } else {
+                        narrative = `你试图主动寻找机缘，但准备不足，不仅一无所获，还遭遇了一些危险。幸好你反应机敏，勉强脱身，但也受了些轻伤。`;
+                        rewards.exp = 20;
+                        rewards.daoxin = 1;
+                    }
+                } else {
+                    narrative = `你潜心修炼，为【${gameState.package.destiny}】积蓄力量。虽然进展缓慢，但根基更加扎实，你感觉对天命的理解又深了一层。`;
+                    rewards.exp = Math.floor(60 * rootMod * (1 + caveBonus));
+                    rewards.daoxin = 2;
+                }
+            } else if (action.type === '因缘') {
+                const events = [
+                    { text: '你参与了一场本地修士的聚会，听到了不少秘闻，还结识了一位新道友！', reward: { exp: 40, qiyun: 2 }, newFriend: true },
+                    { text: '一处秘境出世，你跟着大部队前去探索，虽然没抢到核心宝物，但也收获了一些灵材。', reward: { exp: 50, stones: 20 + Math.floor(Math.random() * 30) } },
+                    { text: '坊市拍卖会上出现了一件你感兴趣的东西，经过一番竞价，你成功拍下！', reward: { exp: 30, stones: -50 } }
+                ];
+                const evt = events[Math.floor(Math.random() * events.length)];
+                narrative = evt.text;
+                rewards = { ...rewards, ...evt.reward };
+                
+                if (evt.newFriend) {
+                    const names = ['清风', '明月', '松涛', '竹影', '梅香'];
+                    gameState.npcs.push({
+                        id: gameState.npcs.length,
+                        name: names[Math.floor(Math.random() * names.length)] + '子',
+                        title: '散修',
+                        level: gameState.level + Math.floor(Math.random() * 5) - 2,
+                        power: gameState.level + Math.floor(Math.random() * 10),
+                        relation: 50,
+                        location: gameState.currentLocation
+                    });
+                    addLog(`👥 你结识了一位新道友！`);
+                }
+            } else if (action.type === '修炼' || action.text.includes('闭关') || action.text.includes('修炼')) {
+                const baseExp = Math.floor(50 * rootMod * (1 + caveBonus));
+                narrative = `你闭关苦修一月，心无旁骛地运转功法。灵气在体内缓缓流转，修为稳步增长。`;
+                rewards.exp = baseExp + Math.floor(Math.random() * 20);
+                
+                if (Math.random() < 0.1) {
+                    narrative += ` 修炼中你若有所悟，道心更加坚定！`;
+                    rewards.daoxin = 1;
+                }
+            } else if (action.type === '探索' || action.text.includes('探索')) {
+                const explorations = [
+                    { text: '你在山间漫步，偶然发现了一株年份不低的灵草，小心采下收入囊中。', reward: { exp: 30, stones: 15 } },
+                    { text: '探索中你误入一处小型妖兽领地，经过一番苦战方才脱身，但也收获了妖兽材料。', battle: true, reward: { exp: 45 } },
+                    { text: '你在一处古洞中发现了前人留下的一枚玉简，记载着一些修炼心得。', reward: { exp: 50, wuxing: 1 } },
+                    { text: '你四处游历，见识了天玄大陆的风土人情，心境开阔了不少。', reward: { exp: 25, daoxin: 1 } }
+                ];
+                const exp = explorations[Math.floor(Math.random() * explorations.length)];
+                narrative = exp.text;
+                rewards = { ...rewards, ...exp.reward };
+                
+                if (exp.battle) {
+                    // 生成一个妖兽敌人
+                    const beastLevel = gameState.level + Math.floor(Math.random() * 6) - 2;
+                    battle = {
+                        enemyName: '妖兽',
+                        enemyLevel: beastLevel,
+                        enemyPower: beastLevel + Math.floor(Math.random() * 8),
+                        type: '妖兽战斗'
+                    };
+                }
+            } else if (action.type === '坊市' || action.text.includes('坊市')) {
+                narrative = `你来到坊市，人来人往热闹非凡。你在各个摊位前转悠，用灵石换取了一些修炼所需的物资，也听到了不少消息。`;
+                rewards.exp = 15;
+                
+                if (gameState.stones > 20) {
+                    const spent = Math.min(gameState.stones - 10, 10 + Math.floor(Math.random() * 20));
+                    rewards.stones = -spent;
+                    rewards.exp += 20;
+                    narrative += ` 你花费${spent}下品灵石购置了一些丹药和符箓。`;
+                }
+            } else if (action.type === '历练' || action.text.includes('历练') || action.text.includes('猎杀')) {
+                narrative = `你外出历练，专门寻找妖兽出没之地。实战是最好的修行，在与妖兽的搏杀中，你的战斗经验增长不少。`;
+                
+                const beastLevel = gameState.level + Math.floor(Math.random() * 5) - 1;
+                battle = {
+                    enemyName: '妖兽',
+                    enemyLevel: beastLevel,
+                    enemyPower: beastLevel + Math.floor(Math.random() * 10),
+                    type: '妖兽战斗'
+                };
+                rewards.exp = 40;
+            } else if (action.type === '道缘' || action.text.includes('拜访') || action.text.includes('道友')) {
+                if (gameState.npcs.length > 0) {
+                    const npc = gameState.npcs[Math.floor(Math.random() * gameState.npcs.length)];
+                    narrative = `你前去拜访${npc.name}，相谈甚欢。你们交流了一些修炼心得，关系更近了一步。`;
+                    npc.relation = Math.min(100, npc.relation + Math.floor(Math.random() * 10) + 5);
+                    rewards.exp = 20;
+                    rewards.wuxing = 1;
+                    addLog(`👥 与${npc.name}的关系提升了！`);
+                } else {
+                    narrative = `你尝试结交同道，但人生地不熟，暂时没有找到合适的对象。不过你也没有气馁，相信缘分到了自然会遇见。`;
+                    rewards.exp = 10;
+                }
+            } else if (action.type === '百艺' || action.text.includes('炼丹') || action.text.includes('炼器') || action.text.includes('制符')) {
+                const skillName = gameState.package.initSkill ? gameState.package.initSkill.name : '炼丹';
+                if (!gameState.skills[skillName]) gameState.skills[skillName] = 1;
+                
+                narrative = `你花了一个月时间钻研${skillName}之术，从生疏到渐渐熟练，手艺有所长进。`;
+                gameState.skills[skillName] += 0.5;
+                rewards.exp = 20;
+                
+                if (Math.random() < 0.3) {
+                    const earn = 10 + Math.floor(Math.random() * 20);
+                    rewards.stones = earn;
+                    narrative += ` 你炼制的一些物品卖出了${earn}下品灵石。`;
+                }
+            } else if (action.type === '洞府' || action.text.includes('洞府')) {
+                if (gameState.stones >= CAVE_LEVELS[gameState.caveLevel + 1]?.cost) {
+                    narrative = `你看中了一处更好的洞府，花费${CAVE_LEVELS[gameState.caveLevel + 1].cost}灵石将其租下。新洞府灵气充沛，修炼速度将有所提升！`;
+                    rewards.stones = -CAVE_LEVELS[gameState.caveLevel + 1].cost;
+                    gameState.caveLevel++;
+                    addLog(`🏠 洞府升级为${CAVE_LEVELS[gameState.caveLevel].name}！`);
+                } else {
+                    narrative = `你在洞府中静修，虽然条件简陋，但胜在安静，也算是小有收获。`;
+                    rewards.exp = 30;
+                }
+            } else {
+                // 自定义行动或休整
+                narrative = `你按照自己的想法行事，度过了充实的一个月。虽然没有特别惊人的奇遇，但修行本就是日积月累的过程。`;
+                rewards.exp = 20 + Math.floor(Math.random() * 20);
+                
+                if (Math.random() < 0.15 * (gameState.qiyun / 100)) {
+                    narrative += ` 好运降临！你意外发现了一小笔无主之财！`;
+                    rewards.stones = 10 + Math.floor(Math.random() * 30);
+                    rewards.qiyun = 1;
+                }
+            }
+            
+            // 处理战斗
+            let battleResult = null;
+            if (battle) {
+                battleResult = resolveBattle(battle);
+                narrative += `\n\n${battleResult.narrative}`;
+                
+                if (battleResult.victory) {
+                    rewards.exp += battleResult.expReward;
+                    rewards.stones += battleResult.stoneReward;
+                } else {
+                    // 战败惩罚
+                    rewards.exp = Math.floor(rewards.exp * 0.3);
+                    rewards.daoxin = (rewards.daoxin || 0) - 1;
+                }
+            }
+            
+            // 应用奖励
+            applyRewards(rewards);
+            
+            // 显示月末结算
+            showSettlement(narrative, rewards, battleResult);
+        }
+        
+        function resolveBattle(battle) {
+            const playerPower = calculateBattlePower();
+            const levelDiff = gameState.level - battle.enemyLevel;
+            
+            // 计算基础胜率
+            let baseWinRate;
+            if (levelDiff > 5) {
+                baseWinRate = 90; // 等级高太多直接赢
+            } else if (levelDiff < -5) {
+                baseWinRate = 20 + (playerPower - battle.enemyPower) * 1;
+            } else {
+                baseWinRate = 50 + (playerPower - battle.enemyPower) * 2;
+            }
+            
+            // 道韵加成
+            if (gameState.daoyun.name === '天人感应') {
+                // 增加好运概率
+            }
+            
+            // 气运影响
+            if (gameState.qiyun >= 60) {
+                baseWinRate += 2;
+            }
+            
+            // 掷骰子
+            let cumProb = 0;
+            const roll = Math.random() * 100;
+            let diceResult = DICE_RESULTS[3]; // 默认中规中矩
+            
+            for (const d of DICE_RESULTS) {
+                cumProb += d.prob;
+                if (roll <= cumProb) {
+                    diceResult = d;
+                    break;
+                }
+            }
+            
+            let finalWinRate = Math.max(5, Math.min(95, baseWinRate + diceResult.mod));
+            const victory = Math.random() * 100 < finalWinRate;
+            
+            let narrative = '';
+            let expReward = 0;
+            let stoneReward = 0;
+            
+            if (victory) {
+                narrative = `\n\n⚔️ 【战斗结算】\n你与${battle.enemyName}（战力${battle.enemyPower}）遭遇！\n${diceResult.name}：${diceResult.desc}\n最终胜率${finalWinRate}%——激战过后，你成功击败了对手！`;
+                expReward = 30 + Math.floor(battle.enemyLevel * 2);
+                stoneReward = 5 + Math.floor(Math.random() * 15);
+                narrative += `\n🎁 获得修为经验${expReward}，灵石${stoneReward}枚，以及一些妖兽材料。`;
+            } else {
+                narrative = `\n\n⚔️ 【战斗结算】\n你与${battle.enemyName}（战力${battle.enemyPower}）遭遇！\n${diceResult.name}：${diceResult.desc}\n最终胜率${finalWinRate}%——你不敌对手，只得狼狈撤退，受了些伤。`;
+            }
+            
+            return {
+                victory,
+                narrative,
+                diceResult,
+                finalWinRate,
+                playerPower,
+                enemyPower: battle.enemyPower,
+                enemyName: battle.enemyName,
+                expReward,
+                stoneReward,
+                battleType: battle.type
+            };
+        }
+        
+        function applyRewards(rewards) {
+            // 经验
+            if (rewards.exp) {
+                gameState.exp += rewards.exp;
+                while (gameState.exp >= gameState.expToNext) {
+                    gameState.exp -= gameState.expToNext;
+                    gameState.level++;
+                    const realm = getRealmByLevel(gameState.level);
+                    gameState.expToNext = realm.expPerLevel;
+                    gameState.lifespan = realm.lifespan;
+                    gameState.visiblePower = calculateBattlePower();
+                    addLog(`🎉 恭喜！你突破到了${realm.name}！`);
+                    
+                    // 检查瓶颈渡劫
+                    if ([11, 21, 41, 61, 81, 96].includes(gameState.level)) {
+                        addLog(`⚡ 你面临瓶颈考验！`);
+                    }
+                }
+            }
+            
+            // 灵石
+            if (rewards.stones) {
+                gameState.stones = Math.max(0, gameState.stones + rewards.stones);
+            }
+            
+            // 道基
+            if (rewards.wuxing) gameState.wuxing += rewards.wuxing;
+            if (rewards.daoxin) gameState.daoxin = Math.max(1, gameState.daoxin + rewards.daoxin);
+            if (rewards.gengu) gameState.gengu += rewards.gengu;
+            if (rewards.qiyun) gameState.qiyun += rewards.qiyun;
+            
+            // 道韵经验
+            gameState.daoyunExp += Math.floor((rewards.exp || 0) * 0.1);
+            if (gameState.daoyunExp >= gameState.daoyunLevel * 100) {
+                gameState.daoyunExp = 0;
+                gameState.daoyunLevel++;
+                addLog(`🌟 先天道韵【${gameState.daoyun.name}】提升到Lv.${gameState.daoyunLevel}！`);
+            }
+        }
+        
+        function showSettlement(narrative, rewards, battleResult) {
+            document.getElementById('settlementDate').textContent = `天玄历·${gameState.year}年·${gameState.month}月`;
+            
+            let battleHtml = '';
+            if (battleResult) {
+                battleHtml = `
+                    <div class="settlement-section">
+                        <h4>⚔️ 斗法结算</h4>
+                        <div class="battle-result">
+                            <div class="battle-info">
+                                <div class="battle-side player">
+                                    <div>${gameState.name}</div>
+                                    <div>战力：${battleResult.playerPower}</div>
+                                </div>
+                                <div class="battle-vs">VS</div>
+                                <div class="battle-side enemy">
+                                    <div>${battleResult.enemyName}</div>
+                                    <div>战力：${battleResult.enemyPower}</div>
+                                </div>
+                            </div>
+                            <div class="dice-roll">
+                                <div>🎲 命运骰子</div>
+                                <div class="dice-result">${battleResult.diceResult.name}</div>
+                                <div style="font-size:14px; color:var(--text-secondary);">${battleResult.diceResult.desc}</div>
+                                <div class="win-rate" style="margin-top:10px;">最终胜率：${battleResult.finalWinRate}%</div>
+                                <div class="${battleResult.victory ? 'victory' : 'defeat'}" style="font-size:24px; margin-top:10px; font-weight:600;">
+                                    ${battleResult.victory ? '🎉 胜 利！' : '💔 败 退'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            let rewardsHtml = '<div class="settlement-section"><h4>📊 本月收获</h4><div style="line-height:2;">';
+            if (rewards.exp) rewardsHtml += `<div>修为经验 +${rewards.exp}</div>`;
+            if (rewards.stones > 0) rewardsHtml += `<div class="green-text">灵石 +${rewards.stones}</div>`;
+            if (rewards.stones < 0) rewardsHtml += `<div class="red-text">灵石 ${rewards.stones}</div>`;
+            if (rewards.wuxing) rewardsHtml += `<div class="cyan-text">悟性 +${rewards.wuxing}</div>`;
+            if (rewards.daoxin > 0) rewardsHtml += `<div class="purple-text">道心 +${rewards.daoxin}</div>`;
+            if (rewards.daoxin < 0) rewardsHtml += `<div class="red-text">道心 ${rewards.daoxin}</div>`;
+            if (rewards.gengu) rewardsHtml += `<div style="color:#e74c3c;">根骨 +${rewards.gengu}</div>`;
+            if (rewards.qiyun) rewardsHtml += `<div class="green-text">气运 +${rewards.qiyun}</div>`;
+            rewardsHtml += '</div></div>';
+            
+            document.getElementById('settlementContent').innerHTML = `
+                <div class="settlement-section">
+                    <h4>📝 本月仙途纪要</h4>
+                    <div class="narrative-text">${narrative.replace(/\n/g, '<br>')}</div>
+                </div>
+                ${battleHtml}
+                ${rewardsHtml}
+            `;
+            
+            document.getElementById('settlementPanel').classList.add('show');
+        }
+        
+        function closeSettlement() {
+            document.getElementById('settlementPanel').classList.remove('show');
+            
+            // 推进时间
+            gameState.month++;
+            if (gameState.month > 12) {
+                gameState.month = 1;
+                gameState.year++;
+                gameState.age++;
+                
+                // 年度更新
+                gameState.tianjiNews = [];
+                generateTianjiNews();
+                
+                // 更新天命等待时间
+                for (const quest of gameState.quests) {
+                    if (quest.type === 'main' && quest.status === 'waiting') {
+                        quest.waitYears++;
+                    }
+                }
+                
+                addLog(`🌙 新的一年（天玄历${gameState.year}年）开始了！`);
+            }
+            
+            // 洞府月租
+            const rent = CAVE_LEVELS[gameState.caveLevel].cost;
+            if (gameState.caveLevel > 0) {
+                if (gameState.stones >= rent) {
+                    gameState.stones -= rent;
+                } else {
+                    addLog(`⚠️ 灵石不足支付洞府租金，你只得搬回客栈。`);
+                    gameState.caveLevel = 0;
+                }
+            }
+            
+            // 寿元检查
+            if (gameState.age >= gameState.lifespan - 10) {
+                addLog(`⏳ 你的寿元将尽，需要尽快突破或寻找延寿之法！`);
+            }
+            
+            // 更新UI
+            updateGameUI();
+        }
+        
+        function addLog(text) {
+            const timeStr = `${gameState.year}年${gameState.month}月`;
+            gameState.logs.unshift({ time: timeStr, text });
+            if (gameState.logs.length > 100) gameState.logs.pop();
+        }
+        
+        function updateGameLog() {
+            const container = document.getElementById('gameLog');
+            container.innerHTML = gameState.logs.slice(0, 20).map(log => `
+                <div class="log-entry">
+                    <span class="log-time">${log.time}</span>${log.text}
+                </div>
+            `).join('');
+        }
+        
+        // ==================== 存档系统 ====================
+        function generateSaveCode() {
+            const saveData = btoa(encodeURIComponent(JSON.stringify({
+                version: GAME_VERSION,
+                state: gameState
+            })));
+            
+            // 简化为8位码（实际项目中应该完整存档）
+            return 'XXXX-XXXX';
+        }
+        
+        function saveGame() {
+            const code = generateSaveCode();
+            localStorage.setItem('refXiuxianSave', JSON.stringify(gameState));
+            alert(`💾 存档成功！\n\n道果码：${code}\n\n（存档已保存至本地浏览器）`);
+            addLog('💾 你默默记下了自己的道果印记。');
+        }
+        
+        function showSaveCode() {
+            alert(`📋 道果码：XXXX-XXXX\n\n提示：当前为演示版本，完整存档功能需配合后端实现。\n游戏进度已自动保存在浏览器本地存储中。`);
+        }
+        
+        // 启动游戏
+        window.onload = init;
+    </script>
+</body>
+</html>
